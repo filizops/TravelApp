@@ -10,16 +10,16 @@
     'Cracovia': 'Kraków', 'Barcellona': 'Barcelona', 'Siviglia': 'Seville', 'Valencia': 'Valencia', 'Lisbona': 'Lisbon', 'Porto e Douro': 'Porto',
     'Dublino e le scogliere': 'Cliffs of Moher', 'Edimburgo e Highlands': 'Edinburgh', 'Atene': 'Acropolis of Athens', 'Istanbul': 'Istanbul',
     'Malta': 'Valletta', 'Palermo': 'Palermo', 'Cagliari e il sud Sardegna': 'Cagliari', 'Puglia e Salento': 'Polignano a Mare',
-    'Isole Eolie': 'Aeolian Islands', 'Creta': 'Crete', 'Canarie (Tenerife)': 'Tenerife', 'Lapponia e aurora': 'Aurora', 'Islanda': 'Iceland',
+    'Isole Eolie': 'Aeolian Islands', 'Creta': 'Crete', 'Canarie (Tenerife)': 'Teide', 'Lapponia e aurora': 'Aurora', 'Islanda': 'Gullfoss',
     'Marrakech': 'Marrakesh', 'Il Cairo e il Nilo': 'Giza pyramid complex', 'Giordania': 'Petra', 'Capo Verde': 'Sal, Cape Verde',
-    'New York': 'New York City', 'Giappone': 'Kyoto', 'Thailandia': 'Bangkok', 'Vietnam': 'Hạ Long Bay', 'Maldive': 'Maldives',
+    'New York': 'New York City', 'Giappone': 'Kyoto', 'Thailandia': 'Bangkok', 'Vietnam': 'Hạ Long Bay', 'Maldive': 'Malé',
     'Perù': 'Machu Picchu', 'Sudafrica': 'Cape Town', 'Costa Rica': 'Arenal Volcano', 'USA on the road': 'Monument Valley',
   };
   const CHIAVE = 'rotte.foto.v1';
   let memoria = {};
   try { memoria = JSON.parse(localStorage.getItem(CHIAVE)) || {}; } catch (e) { /* senza memoria */ }
   const inCorso = new Map();
-  const valida = u => typeof u === 'string' && u.startsWith('https://upload.wikimedia.org/') && !/\.svg|flag|coat_of_arms|locator|_map/i.test(u);
+  const valida = u => typeof u === 'string' && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(u) && !/\.svg|flag|coat_of_arms|locator|_map/i.test(u);
 
   function cerca(voce) {
     if (memoria[voce]) return Promise.resolve(memoria[voce]);
@@ -29,7 +29,8 @@
         const piccola = j?.thumbnail?.source;
         if (!valida(piccola)) return null;
         // Wikimedia accetta solo alcune larghezze: 960 se l'originale è abbastanza grande
-        const grande = j.originalimage?.width > 960 ? piccola.replace(/\/\d+px-/, '/960px-') : piccola;
+        const w = j.originalimage?.width || 0, misura = w > 960 ? 960 : w > 500 ? 500 : 0;
+        const grande = misura ? piccola.replace(/\/\d+px-/, `/${misura}px-`) : piccola;
         const foto = { grande, piccola, pagina: j.content_urls?.desktop?.page || '' };
         memoria[voce] = foto;
         try { localStorage.setItem(CHIAVE, JSON.stringify(memoria)); } catch (e) { /* pazienza */ }
