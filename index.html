@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rotte</title>
+<meta name="claude:search" content="Rotte è un diario di viaggio con tre pagine: i viaggi dell'anno, un planisfero da grattare con i paesi visitati e proposte settimanali di viaggio per weekend, ponti e ferie partendo da Milano, da condividere con gli amici.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="testa">
+  <a class="logo" href="#viaggi">Rotte<span>.</span></a>
+  <nav aria-label="Pagine">
+    <a href="#viaggi" data-pagina="viaggi">I miei viaggi</a>
+    <a href="#mappa" data-pagina="mappa">Planisfero</a>
+    <a href="#proposte" data-pagina="proposte">Proposte</a>
+  </nav>
+</header>
+
+<main>
+  <section id="pagina-viaggi" class="pagina"></section>
+  <section id="pagina-mappa" class="pagina" hidden></section>
+  <section id="pagina-proposte" class="pagina" hidden></section>
+</main>
+
+<footer class="piede">
+  <span id="stato-dati"></span>
+  <button type="button" class="link" data-azione="backup">Copia di sicurezza</button>
+</footer>
+
+<div id="velo" class="velo" hidden><div class="finestra" role="dialog" aria-modal="true" id="finestra"></div></div>
+
+<script src="js/data-mondo.js"></script>
+<script src="js/data-destinazioni.js"></script>
+<script src="js/planner.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
