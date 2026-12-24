@@ -107,14 +107,21 @@
   /* ---------- pagina 2: planisfero ---------- */
   let vista = { x: 0, y: 0, w: 1000, h: 500 };
   const svgMappa = () => $('#mondo');
+  // il riquadro della cartina è largo sul computer e alto sul telefono
+  const proporzione = () => { const r = svgMappa().getBoundingClientRect(); return r.width ? r.height / r.width : .5; };
+  function inquadra(cx, cy, w) {
+    vista = { x: cx - w / 2, y: cy - w * proporzione() / 2, w, h: 0 };
+    applicaVista();
+  }
   function applicaVista() {
-    vista.w = Math.min(1000, Math.max(60, vista.w)); vista.h = vista.w / 2;
-    vista.x = Math.max(0, Math.min(1000 - vista.w, vista.x)); vista.y = Math.max(0, Math.min(500 - vista.h, vista.y));
+    vista.w = Math.min(1000, Math.max(60, vista.w)); vista.h = vista.w * proporzione();
+    vista.x = Math.max(0, Math.min(1000 - vista.w, vista.x));
+    vista.y = vista.h >= 500 ? (500 - vista.h) / 2 : Math.max(0, Math.min(500 - vista.h, vista.y));
     svgMappa().setAttribute('viewBox', `${vista.x} ${vista.y} ${vista.w} ${vista.h}`);
   }
   function zoom(f, cx = vista.x + vista.w / 2, cy = vista.y + vista.h / 2) {
     const w = Math.min(1000, Math.max(60, vista.w * f)), r = w / vista.w;
-    vista = { x: cx - (cx - vista.x) * r, y: cy - (cy - vista.y) * r, w, h: w / 2 };
+    vista = { x: cx - (cx - vista.x) * r, y: cy - (cy - vista.y) * r, w, h: vista.h * r };
     applicaVista();
   }
 
@@ -169,6 +176,8 @@
     };
     svg.addEventListener('pointerup', molla);
     svg.addEventListener('pointercancel', molla);
+    // sul telefono si parte dall'Europa, sul computer dal mondo intero
+    requestAnimationFrame(() => { if (proporzione() > .7) inquadra(530, 130, 330); else inquadra(500, 250, 1000); });
     svg.addEventListener('wheel', e => { e.preventDefault(); const c = punto(e); zoom(e.deltaY > 0 ? 1.2 : 1 / 1.2, c.x, c.y); }, { passive: false });
   }
 
@@ -312,7 +321,7 @@
         return schedaProposta(prop, d, stagione);
       }).join('');
       return `<div class="quando"><h2>${titolo}</h2><span class="tenue">${f.giorni} giorni</span>${segni}${filtri.modo !== 'periodo' ? `<button class="piccolo" data-azione="occupa" data-id="${f.da}">Qui non posso</button>` : ''}</div>
-        ${schede ? `<div class="griglia">${schede}</div>` : '<p class="tenue">Nessuna meta con questi filtri: prova ad alzare il budget o a cambiare tipo.</p>'}`;
+        ${schede ? `<div class="griglia scorri">${schede}</div>` : '<p class="tenue">Nessuna meta con questi filtri: prova ad alzare il budget o a cambiare tipo.</p>'}`;
     }).join('');
 
     const salvate = Store.tutti('salvata').filter(s => s.a >= P.oggi() && trovaMeta(s.nome)).sort((a, b) => a.da.localeCompare(b.da));
@@ -527,8 +536,8 @@ Rispondi SOLO con JSON: {"offerte":[{"titolo":"","quando":"","prezzo":"","dettag
     },
     piu: () => zoom(1 / 1.5),
     meno: () => zoom(1.5),
-    tutto: () => { vista = { x: 0, y: 0, w: 1000, h: 500 }; applicaVista(); },
-    europa: () => { vista = { x: 440, y: 55, w: 190, h: 95 }; applicaVista(); },
+    tutto: () => inquadra(500, 250, 1000),
+    europa: () => inquadra(530, 105, 190),
     segna: id => { Store.metti({ id: 'paese-' + id, k: 'paese', paese: id }); chiudi(); },
     'togli-paese': id => Store.togli('paese-' + id),
     modo: id => { filtri.modo = id; scelte.clear(); salvaPref(); },
