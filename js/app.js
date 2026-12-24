@@ -66,7 +66,7 @@
       <div class="cover eroe">
         ${ultimo ? copertina(ultimo.luogo, tipoDi(ultimo)) : copertina('', 'mare')}
         <div class="sotto">
-          <h1>Il tuo ${anno} in viaggio</h1>
+          <h1>${Store.get('profilo-nome') ? `Il ${anno} di ${esc(Store.get('profilo-nome').nome)}` : `Il tuo ${anno} in viaggio`}</h1>
           <div class="numeri sole">
             <div><b>${fatti.length}</b><span>viaggi</span></div>
             <div><b>${giorni}</b><span>giorni in giro</span></div>
@@ -519,6 +519,12 @@ Rispondi SOLO con JSON: {"offerte":[{"titolo":"","quando":"","prezzo":"","dettag
       if (a.dataset.pagina === qui) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
     PAGINE[qui]();
+    if (!window.claude) {
+      const io = Store.profili().find(p => p.attivo), b = $('#account');
+      b.hidden = false;
+      b.textContent = Store.get('profilo-nome') ? io.nome.charAt(0).toUpperCase() : '+';
+      b.setAttribute('aria-label', 'Account: ' + io.nome);
+    }
     forseCerca();
     $('#stato-dati').textContent = {
       cloud: 'Dati sincronizzati nel tuo spazio privato.',
@@ -601,6 +607,11 @@ Rispondi SOLO con JSON: {"offerte":[{"titolo":"","quando":"","prezzo":"","dettag
   document.addEventListener('submit', e => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
+    if (e.target.id === 'modulo-account') { if (f.nome.trim()) Store.crea(f.nome.trim()); return; }
+    if (e.target.id === 'modulo-nome') {
+      if (f.nome.trim()) { chiudi(); Store.metti({ id: 'profilo-nome', k: 'profilo', nome: f.nome.trim() }); }
+      return;
+    }
     if (e.target.id === 'modulo-sogno') {
       document.activeElement.blur();
       filtri.sogni = [...filtri.sogni.filter(s => s.nome !== f.nome.trim()), { nome: f.nome.trim(), paese: f.paese, min: +f.min, note: f.note.trim() }];
@@ -613,6 +624,25 @@ Rispondi SOLO con JSON: {"offerte":[{"titolo":"","quando":"","prezzo":"","dettag
     const id = e.target.dataset.id || nuovoId('viaggio');
     chiudi();
     Store.metti({ id, k: 'viaggio', luogo: f.luogo.trim(), paese: f.paese, da: f.da, a: f.a, con: f.con.trim(), voto: f.voto, nota: f.nota.trim() });
+  });
+
+  function finestraAccount() {
+    const lista = Store.profili();
+    apri(`<h2 style="margin-top:0">Account</h2>
+      ${lista.map(p => `<div class="riga tra" style="margin:8px 0">
+        <button data-azione="usa-account" data-id="${esc(p.id)}"${p.attivo ? ' class="primario" aria-current="true"' : ''}>${esc(p.nome)}${p.attivo ? ' ✓' : ''}</button>
+        ${p.id && !p.attivo ? `<button class="link tenue" data-azione="elimina-account" data-id="${esc(p.id)}">Elimina</button>` : ''}</div>`).join('')}
+      <form id="modulo-nome" class="campi"><label>Il nome di questo account<input type="text" name="nome" required maxlength="30" value="${esc(Store.get('profilo-nome')?.nome)}"></label><button>Salva nome</button></form>
+      <form id="modulo-account" class="campi"><label>Nuovo account<input type="text" name="nome" required maxlength="30" placeholder="Nome"></label><button class="primario">Crea account</button></form>
+      <p class="tenue">Gli account restano su questo dispositivo e non hanno password.</p>${btnChiudi}`);
+  }
+  Object.assign(AZIONI, {
+    account: finestraAccount,
+    'usa-account': id => { if (Store.profili().find(p => p.id === id)?.attivo) chiudi(); else Store.usa(id); },
+    'elimina-account': (id, b) => {
+      if (b.dataset.sicuro) { Store.elimina(id); finestraAccount(); }
+      else { b.dataset.sicuro = '1'; b.textContent = 'Cancella tutti i suoi viaggi? Tocca di nuovo'; }
+    },
   });
 
   // #importa=... porta i dati nel telefono: il frammento non viene inviato al server

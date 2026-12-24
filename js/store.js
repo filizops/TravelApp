@@ -1,7 +1,13 @@
 // Dati dell'utente. Sempre salvati nel browser; se la pagina è pubblicata come artifact Claude,
 // vengono anche sincronizzati tra dispositivi nello spazio privato dell'utente.
 (function () {
-  const CHIAVE = 'rotte.v1';
+  // Più account sullo stesso dispositivo, ognuno con la sua memoria. Il primo usa la chiave storica.
+  const chiaveDi = id => 'rotte.v1' + (id ? '.' + id : '');
+  const leggi = (k, altrimenti) => { try { return JSON.parse(localStorage.getItem(k)) ?? altrimenti; } catch (e) { return altrimenti; } };
+  const altri = () => leggi('rotte.profili', []);
+  const scelto = window.claude ? '' : leggi('rotte.profilo', '');
+  const attivo = altri().includes(scelto) ? scelto : '';
+  const CHIAVE = chiaveDi(attivo);
   let dati = {};      // id -> elemento { id, k: 'viaggio'|'paese'|'salvata'|'occupato'|'pref', ... }
   let inAttesa = {};  // id -> true (da scrivere) | false (da cancellare) nel cloud
   try {
@@ -45,6 +51,23 @@
       for (const el of lista) {
         if (el && typeof el.id === 'string' && /^[\w.~:@+-]+$/.test(el.id) && typeof el.k === 'string') Store.metti(el);
       }
+    },
+    profili: () => ['', ...altri()].map(id => ({
+      id, attivo: id === attivo,
+      nome: (id === attivo ? dati : leggi(chiaveDi(id), {}).dati || {})['profilo-nome']?.nome || 'Il mio account',
+    })),
+    // Cambiare account ricarica la pagina, così non resta niente di quello precedente.
+    usa(id) { localStorage.setItem('rotte.profilo', JSON.stringify(id)); location.reload(); },
+    crea(nome) {
+      const id = Date.now().toString(36);
+      localStorage.setItem(chiaveDi(id), JSON.stringify({ dati: { 'profilo-nome': { id: 'profilo-nome', k: 'profilo', nome } }, inAttesa: {} }));
+      localStorage.setItem('rotte.profili', JSON.stringify([...altri(), id]));
+      Store.usa(id);
+    },
+    elimina(id) {
+      if (!id || id === attivo) return;
+      localStorage.removeItem(chiaveDi(id));
+      localStorage.setItem('rotte.profili', JSON.stringify(altri().filter(x => x !== id)));
     },
     async avvia(alCambio) {
       ascolta = alCambio;
