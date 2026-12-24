@@ -12,7 +12,8 @@ Apri `index.html` in un browser: non serve installare nulla. Test: `node --test`
 
 ## Dati e limiti
 
-- I dati restano nel browser; nella versione pubblicata come artifact Claude si sincronizzano tra dispositivi.
+- I dati restano nel browser (GitHub Pages); nella versione artifact Claude si sincronizzano tra dispositivi.
+- Le foto arrivano da Wikipedia quando apri la pagina.
+- La ricerca di offerte funziona solo dentro Claude.
 - I prezzi in `js/data-destinazioni.js` sono stime indicative, non tariffe in tempo reale. La partenza è Milano.
-- La ricerca di offerte sul web funziona solo nella versione pubblicata su claude.ai.
 - La cartina usa i dati Natural Earth (dominio pubblico) tramite `world-atlas`.

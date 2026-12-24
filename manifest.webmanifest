@@ -1,0 +1,2 @@
+{ "name": "Rotte", "short_name": "Rotte", "start_url": "./", "display": "standalone", "background_color": "#eef2f9", "theme_color": "#eef2f9",
+  "icons": [{ "src": "icona.png", "sizes": "512x512", "type": "image/png" }] }

@@ -56,6 +56,8 @@ label > input, label > select, label > textarea { margin-top: 5px; color: var(--
 .disegno.citta { --cielo-1: #7f6fd8; }
 .disegno.monti { --cielo-1: #4f8fe0; }
 .disegno.colli { --cielo-1: #f4b266; }
+.segnaposto { display: contents; }
+.credito { position: absolute; right: 12px; bottom: 4px; font-size: 10px; font-weight: 500; color: #fff9; text-decoration: none; }
 .sopra { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .bandiera { font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 6px #0008); }
 .etichetta { font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 99px; background: rgb(8 26 58 / .62); margin-left: auto; }

@@ -381,7 +381,7 @@
           </form>
         </details>
       </div>
-      <div class="pannello" id="agente">${htmlAgente()}</div>
+      ${window.claude ? `<div class="pannello" id="agente">${htmlAgente()}</div>` : ''}
       ${sogni ? `<h2>Viaggi dei sogni</h2><div class="griglia">${sogni}</div>` : ''}
       ${salvate.length ? `<h2>Salvate da te</h2><div class="griglia">${salvate.map(s => {
         mostrate.set(s.chiave, { chiave: s.chiave, da: s.da, a: s.a, nome: s.nome });
@@ -615,6 +615,23 @@ Rispondi SOLO con JSON: {"offerte":[{"titolo":"","quando":"","prezzo":"","dettag
     Store.metti({ id, k: 'viaggio', luogo: f.luogo.trim(), paese: f.paese, da: f.da, a: f.a, con: f.con.trim(), voto: f.voto, nota: f.nota.trim() });
   });
 
+  // #importa=... porta i dati nel telefono: il frammento non viene inviato al server
+  function daLink() {
+    if (!location.hash.startsWith('#importa=')) return;
+    const b64 = location.hash.slice(9).replace(/-/g, '+').replace(/_/g, '/');
+    history.replaceState(null, '', location.pathname);
+    try {
+      const testo = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+      const n = JSON.parse(testo).length;
+      apri(`<h2 style="margin-top:0">Carico i tuoi viaggi?</h2><p>Il link contiene ${+n} elementi da aggiungere a questo dispositivo.</p>
+        <textarea id="dalink" hidden>${esc(testo)}</textarea>
+        <div class="riga"><button class="primario" data-azione="conferma-link">Carica</button>${btnChiudi}</div>`);
+    } catch (e) { apri(`<p>Questo link non è valido.</p>${btnChiudi}`); }
+  }
+  AZIONI['conferma-link'] = () => { Store.importa($('#dalink').value); chiudi(); };
+  addEventListener('hashchange', () => { daLink(); disegna(); });
+
+  daLink();
   disegna();
   Store.avvia(disegna);
   avviaAgente();
