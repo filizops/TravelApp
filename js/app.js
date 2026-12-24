@@ -6,7 +6,6 @@
   const PAESI = new Map(MONDO.map(p => [p.id, p]));
   const nomePaese = id => PAESI.get(id)?.n || String(id || '');
   const bandiera = id => /^[A-Z]{2}$/.test(id) ? String.fromCodePoint(...[...id].map(c => 127397 + c.charCodeAt(0))) : '🌍';
-  const tinta = s => Math.round(P.caso(s) * 360);
   const data = (s, opz = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat('it-IT', { ...opz, timeZone: 'UTC' }).format(P.ms(s));
   const periodo = (da, a) => da === a ? data(da, { day: 'numeric', month: 'short', year: 'numeric' }) : `${data(da)} – ${data(a, { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const eData = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -49,38 +48,40 @@
     const lista = tutti.filter(v => +v.da.slice(0, 4) === anno);
     const fatti = lista.filter(v => v.da <= P.oggi());
     const giorni = fatti.reduce((n, v) => n + P.giorni(v.da, v.a), 0);
+    const tipoDi = v => catalogo().find(d => d.nome === v.luogo)?.tipo || 'città';
+    const ultimo = fatti[fatti.length - 1] || lista[0];
     const schede = lista.slice().reverse().map(v => `
-      <article class="scheda">
-        <div class="copertina" style="--tinta:${tinta(v.luogo)}">
-          <div class="alto"><span class="bandiera">${bandiera(v.paese)}</span>${v.da > P.oggi() ? '<span class="etichetta">in programma</span>' : ''}</div>
+      <article class="cover viaggio">
+        ${copertina(v.luogo, tipoDi(v))}
+        <div class="sopra"><span class="bandiera">${bandiera(v.paese)}</span>${v.da > P.oggi() ? '<span class="etichetta">in programma</span>' : `<span class="etichetta">${P.giorni(v.da, v.a)} giorni</span>`}</div>
+        <div class="sotto">
           <h3>${esc(v.luogo)}</h3>
-        </div>
-        <div class="corpo">
-          <p><b>${periodo(v.da, v.a)}</b> · ${P.giorni(v.da, v.a)} giorni</p>
-          <p class="tenue">${esc(nomePaese(v.paese))}${v.con ? ' · con ' + esc(v.con) : ''}</p>
+          <p>${periodo(v.da, v.a)}${v.con ? ', con ' + esc(v.con) : ''}</p>
           ${v.voto ? `<p class="stelle" aria-label="${+v.voto} stelle su 5">${'★'.repeat(Math.min(5, +v.voto))}</p>` : ''}
           ${v.nota ? `<p>${esc(v.nota)}</p>` : ''}
-          <div class="azioni riga"><button class="piccolo" data-azione="modifica" data-id="${esc(v.id)}">Modifica</button></div>
+          <p><button class="piccolo vetro" data-azione="modifica" data-id="${esc(v.id)}">Modifica</button></p>
         </div>
       </article>`).join('');
     $('#pagina-viaggi').innerHTML = `
-      <div class="riga tra">
-        <h1>I miei viaggi del ${anno}</h1>
-        <div class="riga">
-          <select id="anno" aria-label="Anno" style="width:auto">${anni.map(a => `<option${a === anno ? ' selected' : ''}>${a}</option>`).join('')}</select>
-          <button class="primario" data-azione="nuovo">+ Aggiungi viaggio</button>
+      <div class="cover eroe">
+        ${ultimo ? copertina(ultimo.luogo, tipoDi(ultimo)) : copertina('', 'mare')}
+        <div class="sotto">
+          <h1>Il tuo ${anno} in viaggio</h1>
+          <div class="numeri sole">
+            <div><b>${fatti.length}</b><span>viaggi</span></div>
+            <div><b>${giorni}</b><span>giorni in giro</span></div>
+            <div><b>${new Set(fatti.map(v => v.paese)).size}</b><span>paesi nel ${anno}</span></div>
+            <div><b>${visitati().size}</b><span>paesi nella vita</span></div>
+          </div>
         </div>
       </div>
-      <div class="numeri">
-        <div><b>${fatti.length}</b><span>viaggi fatti</span></div>
-        <div><b>${giorni}</b><span>giorni in giro</span></div>
-        <div><b>${new Set(fatti.map(v => v.paese)).size}</b><span>paesi nel ${anno}</span></div>
-        <div><b>${visitati().size}</b><span>paesi nella vita</span></div>
+      <div class="riga tra" style="margin:18px 0 14px">
+        <select id="anno" aria-label="Anno" style="width:auto">${anni.map(a => `<option${a === anno ? ' selected' : ''}>${a}</option>`).join('')}</select>
+        <button class="primario" data-azione="nuovo">+ Aggiungi viaggio</button>
       </div>
       ${lista.length ? `<div class="griglia">${schede}</div>` : `
         <div class="vuoto"><h3>Nessun viaggio nel ${anno}</h3>
           <p class="tenue">Aggiungi il primo, anche un weekend fuori porta vale.</p>
-          <div class="riga"><button class="primario" data-azione="nuovo">+ Aggiungi viaggio</button></div>
         </div>`}`;
   }
 
@@ -127,11 +128,12 @@
 
   function creaMappa() {
     $('#pagina-mappa').innerHTML = `
+      <div class="atlante">
       <div class="riga tra"><h1>Il mio mondo</h1>
         <div class="riga"><select id="cerca-paese" aria-label="Gratta un paese" style="width:auto;max-width:240px"><option value="">Gratta un paese…</option>${opzioniPaesi()}</select></div>
       </div>
-      <p class="tenue">Tocca un paese dorato e grattalo per scoprirlo. Pizzica, usa la rotellina o i tasti per ingrandire.</p>
-      <div class="numeri" id="numeri-mappa"></div>
+      <p class="tenue">Tocca un paese dorato e grattalo per scoprirlo.</p>
+      <div class="numeri sole" id="numeri-mappa"></div>
       <div class="mappa-box">
         <svg id="mondo" viewBox="0 0 1000 500" role="img" aria-label="Planisfero dei paesi visitati">
           <defs><linearGradient id="foglia" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="120" y2="70" spreadMethod="reflect">
@@ -140,6 +142,7 @@
           ${MONDO.map(p => `<path class="paese ${p.c || 'neutro'}" data-paese="${p.id}" d="${p.d}"><title>${esc(p.n)}</title></path>`).join('')}
         </svg>
         <div class="zoom"><button data-azione="piu" aria-label="Ingrandisci">+</button><button data-azione="meno" aria-label="Riduci">−</button><button data-azione="europa">Europa</button><button data-azione="tutto">Mondo</button></div>
+      </div>
       </div>
       <div id="sotto-mappa"></div>`;
 
@@ -338,13 +341,13 @@
       const lungo = libere.slice().sort((a, b) => b.giorni - a.giorni)[0];
       return lungo ? `Con ${s.min - lungo.giorni} giorni di ferie in più attorno al ${data(lungo.da)} ce la fai` : '';
     };
-    const sogni = filtri.sogni.map(s => `<article class="scheda"><div class="copertina" style="--tinta:${tinta(s.nome)}"><div class="alto"><span class="bandiera">${bandiera(s.paese)}</span><span class="etichetta">sogno</span></div><h3>${esc(s.nome)}</h3></div>
+    const sogni = filtri.sogni.map(s => `<article class="proposta"><div class="cover">${copertina(s.nome, 'sogno')}<div class="sopra"><span class="bandiera">${bandiera(s.paese)}</span></div><div class="sotto"><h3>${esc(s.nome)}</h3></div></div>
       <div class="corpo">${s.note ? `<p>${esc(s.note)}</p>` : ''}<p class="tenue">Almeno ${+s.min} giorni. ${quandoSogno(s)}</p><div class="azioni"><button class="piccolo" data-azione="togli-sogno" data-id="${esc(s.nome)}">Rimuovi</button></div></div></article>`).join('');
     const sel = (v, t) => `<option value="${v}"${String(filtri.budget) === String(v) ? ' selected' : ''}>${t}</option>`;
 
     sezione.innerHTML = `
       <h1>Dove si va?</h1>
-      <p class="tenue">Partenza da Milano · selezione della settimana ${esc(sett.split('-S')[1])}, cambia ogni lunedì.</p>
+      <p class="tenue">Si parte da Milano. Selezione della settimana ${esc(sett.split('-S')[1])}, cambia ogni lunedì.</p>
       <div class="pannello">
         <div class="riga scelta">
           ${[['weekend', 'I miei weekend'], ['ponti', 'Solo ponti'], ['periodo', 'Ho un periodo libero']].map(([v, t]) => `<button data-azione="modo" data-id="${v}" aria-pressed="${filtri.modo === v}">${t}</button>`).join('')}
@@ -395,26 +398,26 @@
     const voli = `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from Milan to ${d.iata || d.nome} on ${prop.da} through ${prop.a}`)}`;
     const percorso = `https://www.google.com/maps/dir/?api=1&origin=Milano&destination=${encodeURIComponent(d.nome)}&travelmode=${d.mezzo === 'treno' ? 'transit' : 'driving'}`;
     const hotel = `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(d.nome)}&checkin=${prop.da}&checkout=${prop.a}&group_adults=${+filtri.quanti}`;
-    return `<article class="scheda">
-      <div class="copertina" style="--tinta:${tinta(d.nome)}">
-        <div class="alto"><span class="bandiera">${bandiera(d.paese)}</span><span class="etichetta">${esc(d.tipo)}</span></div>
-        <h3>${esc(d.nome)}</h3>
+    return `<article class="proposta">
+      <div class="cover">
+        ${copertina(d.nome, d.tipo)}
+        <div class="sopra"><span class="bandiera">${bandiera(d.paese)}</span><span class="etichetta">${esc(d.tipo)}</span></div>
+        <div class="sotto"><h3>${esc(d.nome)}</h3><p>${esc(d.perche)}</p></div>
       </div>
       <div class="corpo">
-        <p><b>${esc(d.perche)}</b></p>
+        ${d.da ? `<p><span class="prezzo">${prezzo(d)}</span> <span class="tenue">a persona, stima</span></p>` : ''}
+        <p>${MEZZI[d.mezzo]}${d.ore ? `, circa ${String(d.ore).replace('.', ',')} h` : ''}${stagione ? ' <b style="color:var(--ok)">Periodo ideale</b>' : ''}</p>
         <p class="tenue">${esc(d.cose)}</p>
-        <p>${MEZZI[d.mezzo]}${d.ore ? ` · circa ${String(d.ore).replace('.', ',')} h` : ''}${stagione ? ' · <span style="color:var(--ok)">periodo ideale</span>' : ''}</p>
-        ${d.da ? `<p><span class="prezzo">${prezzo(d)}</span> <span class="tenue">a persona, indicativi</span></p>` : ''}
         ${salvata ? `<p class="tenue">${periodo(prop.da, prop.a)}</p>` : ''}
         <p class="riga">
-          <a href="${d.mezzo === 'volo' ? voli : percorso}" target="_blank" rel="noopener">${d.mezzo === 'volo' ? 'Voli' : 'Come arrivare'}</a>
-          ${notti ? `<a href="${hotel}" target="_blank" rel="noopener">Alloggi</a>` : ''}
+          <a href="${d.mezzo === 'volo' ? voli : percorso}" target="_blank" rel="noopener">${d.mezzo === 'volo' ? 'Vedi i voli' : 'Come arrivare'}</a>
+          ${notti ? `<a href="${hotel}" target="_blank" rel="noopener">Vedi alloggi</a>` : ''}
         </p>
         <div class="azioni riga">
           ${filtri.amici ? `<label class="spunta"><input type="checkbox" data-scelta="${chiave}"${scelte.has(prop.chiave) ? ' checked' : ''}> Proponi agli amici</label>` : ''}
+          <button class="piccolo primario" data-azione="prenota" data-id="${chiave}">Ci vado!</button>
           <button class="piccolo" data-azione="${Store.get(idSalva) ? 'dimentica' : 'salva'}" data-id="${chiave}">${Store.get(idSalva) ? '♥ Salvata' : '♡ Salva'}</button>
-          <button class="piccolo" data-azione="prenota" data-id="${chiave}">Ci vado!</button>
-          <button class="piccolo link" data-azione="escludi" data-id="${esc(d.nome)}">Non mi interessa</button>
+          <button class="piccolo link tenue" data-azione="escludi" data-id="${esc(d.nome)}">Non mi interessa</button>
         </div>
       </div>
     </article>`;
@@ -441,7 +444,7 @@
 
   function htmlAgente() {
     const r = Store.get('offerte-ultime');
-    const offerte = (r?.lista || []).map(o => `<article class="scheda"><div class="corpo">
+    const offerte = (r?.lista || []).map(o => `<article class="proposta"><div class="corpo">
       <h3>${esc(o.titolo)}</h3><p class="tenue">${esc(o.quando)}</p><p>${esc(o.dettagli)}</p>
       <p class="prezzo">${esc(o.prezzo)}</p>
       <div class="azioni">${webUrl(o.url) ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">Apri la fonte</a>` : ''}</div></div></article>`).join('');
